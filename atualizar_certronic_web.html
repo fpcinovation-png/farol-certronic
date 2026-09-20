@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atualizar Farol Certronic</title>
+<style>
+:root{
+  --bg:#f6f7f9;--card:#fff;--ink:#111827;--mu:#6b7280;--ln:#e5e7eb;
+  --ok:#059669;--okb:#ecfdf5;
+  --nk:#dc2626;--nkb:#fef2f2;
+  --ac:#0f2942;--a2:#2563eb;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:var(--card);border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.1);width:680px;max-width:100%;padding:32px}
+.logo{width:52px;height:52px;background:var(--ac);border-radius:12px;display:grid;place-items:center;margin-bottom:16px}
+h1{font-size:20px;font-weight:800;margin-bottom:4px}
+.sub{font-size:13px;color:var(--mu);margin-bottom:24px}
+.step{display:flex;gap:10px;align-items:flex-start;margin-bottom:14px}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--a2);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;flex-shrink:0;margin-top:1px}
+.step-text{font-size:13px;color:var(--mu)}
+.step-text b{color:var(--ink)}
+textarea{width:100%;min-height:260px;border:1.5px solid var(--ln);border-radius:12px;padding:14px;font-size:12.5px;font-family:'SF Mono',Consolas,monospace;background:#fafbfc;color:var(--ink);resize:vertical;margin:16px 0;outline:none;transition:border-color .15s}
+textarea:focus{border-color:var(--a2);background:#fff}
+.btn{width:100%;background:var(--ac);color:#fff;border:none;border-radius:10px;padding:14px;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{background:#0a1f33}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.result{margin-top:18px;padding:14px 16px;border-radius:10px;font-size:13px;display:none}
+.result.show{display:block}
+.result.ok{background:var(--okb);color:var(--ok);border:1px solid #a7f3d0}
+.result.err{background:var(--nkb);color:var(--nk);border:1px solid #fecaca}
+.spin{display:inline-block;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.backlink{display:block;text-align:center;margin-top:18px;font-size:12.5px;color:var(--a2);text-decoration:none}
+.backlink:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD700" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6M9 17h4"/>
+    </svg>
+  </div>
+  <h1>Atualizar Farol Certronic</h1>
+  <div class="sub">Cole o resultado da extração e atualize a planilha em um clique</div>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-text">Faça a extração dos vencimentos no <b>Claude in Chrome</b> logado no portal da Certronic</div>
+  </div>
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-text">Copie o CSV gerado pelo Claude (todo o conteúdo, incluindo as linhas <b>EMPRESA:</b>)</div>
+  </div>
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-text">Cole abaixo e clique em <b>Atualizar Farol</b></div>
+  </div>
+
+  <textarea id="csv-input" placeholder="EMPRESA: B&S SERVICOS TECNICOS LTDA&#10;Colaborador;Documento;Vencimento;Status&#10;Eduardo Barbosa Matias;Certificado NR10 Básico 40h;18-09-2026;Vencido&#10;..."></textarea>
+
+  <button class="btn" id="btn-update" onclick="atualizar()">
+    <span id="btn-icon">⬆️</span> <span id="btn-label">Atualizar Farol</span>
+  </button>
+
+  <div class="result" id="result"></div>
+
+  <a class="backlink" href="index.html">← Voltar para o Farol</a>
+</div>
+
+<script>
+// Mesma URL de backend do Farol Certronic
+const BACKEND = 'https://script.google.com/macros/s/AKfycbz6KVcwgkG1XP6G4wXunR-PcktVbMLej-PCBv1xVXRYuMT6cDufLO8sIaL3qR0meVbl/exec';
+
+function parseCSV(texto) {
+  const linhas = texto.split('\n');
+  let empresaAtual = null;
+  const registros = [];
+
+  for (let linha of linhas) {
+    linha = linha.trim().replace(/\r$/, '');
+    if (!linha) continue;
+    if (linha.startsWith('EMPRESA:')) {
+      empresaAtual = linha.replace('EMPRESA:', '').trim();
+      continue;
+    }
+    if (linha.startsWith('Colaborador;')) continue; // cabeçalho
+    const partes = linha.split(';');
+    if (partes.length < 4) continue;
+    const [colaborador, documento, vencimento, status] = partes;
+    registros.push({
+      empresa: empresaAtual,
+      colaborador: colaborador.trim(),
+      documento: documento.trim(),
+      vencimento: vencimento.trim(),
+      statusOriginal: status.trim(),
+    });
+  }
+  return registros;
+}
+
+function parseDataBR(str) {
+  // dd-mm-aaaa -> yyyy-mm-dd, ou null se não for data (ex: "Pendente (não emitido)")
+  const m = str.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (!m) return null;
+  return `${m[3]}-${m[2]}-${m[1]}`;
+}
+
+function montarPessoas(registros) {
+  const porColaborador = {};
+  registros.forEach(r => {
+    const key = r.colaborador;
+    if (!porColaborador[key]) porColaborador[key] = { empresa: r.empresa, docs: [] };
+    const vencIso = parseDataBR(r.vencimento);
+    porColaborador[key].docs.push({
+      nome: r.documento,
+      vencimento: vencIso,
+      pendente: !vencIso,
+    });
+  });
+
+  const nomes = Object.keys(porColaborador).sort();
+  return nomes.map((nome, i) => ({
+    id: String(i + 1),
+    nome,
+    empresa: porColaborador[nome].empresa,
+    documentos: porColaborador[nome].docs,
+  }));
+}
+
+async function atualizar() {
+  const texto = document.getElementById('csv-input').value.trim();
+  const btn = document.getElementById('btn-update');
+  const btnIcon = document.getElementById('btn-icon');
+  const btnLabel = document.getElementById('btn-label');
+  const result = document.getElementById('result');
+
+  result.className = 'result';
+  result.textContent = '';
+
+  if (!texto) {
+    result.className = 'result err show';
+    result.textContent = '⚠️ Cole o CSV extraído antes de continuar.';
+    return;
+  }
+
+  const registros = parseCSV(texto);
+  if (!registros.length) {
+    result.className = 'result err show';
+    result.textContent = '⚠️ Não consegui encontrar nenhum registro válido no texto colado. Verifique o formato (deve conter linhas "EMPRESA:" e "Colaborador;Documento;Vencimento;Status").';
+    return;
+  }
+
+  const pessoas = montarPessoas(registros);
+
+  btn.disabled = true;
+  btnIcon.innerHTML = '<span class="spin">↻</span>';
+  btnLabel.textContent = 'Atualizando...';
+
+  try {
+    const machines = pessoas.map(p => ({
+      id: p.id,
+      nome: p.nome,
+      empresa: p.empresa,
+      categoria: p.empresa,
+      documentos: p.documentos,
+      obs: '',
+      updatedAt: new Date().toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+    }));
+
+    const r = await fetch(BACKEND, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'atualizarMachines', machines }),
+    });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+
+    result.className = 'result ok show';
+    result.innerHTML = `✅ Planilha atualizada com sucesso!<br>${pessoas.length} colaborador${pessoas.length!==1?'es':''} · ${registros.length} documento${registros.length!==1?'s':''} processado${registros.length!==1?'s':''}.<br><br>O Farol vai refletir isso em até 1 segundo.`;
+  } catch (e) {
+    result.className = 'result err show';
+    result.textContent = '⚠️ Erro ao atualizar: ' + e.message;
+  } finally {
+    btn.disabled = false;
+    btnIcon.textContent = '⬆️';
+    btnLabel.textContent = 'Atualizar Farol';
+  }
+}
+</script>
+</body>
+</html>

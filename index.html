@@ -450,33 +450,14 @@ tbody tr:hover td{background:#fafbfd}
 <div class="toast" id="toast"></div>
 
 <script>
-const COLABORADORES_RAW = [{"id": "1", "nome": "Adriano Oliveira da Fonseca", "empresa": "SOMOV RENTAL LTDA", "documentos": [{"nome": "ASO/OS/Ficha EPI/Onboarding/APR", "vencimento": null, "pendente": true, "statusOriginal": "Requer verificação"}]}, {"id": "2", "nome": "Carlos Alexandre da Silva", "empresa": "SOMOV RENTAL LTDA", "documentos": [{"nome": "ASO - Atestado de Saúde Ocupacional", "vencimento": "2026-10-02", "pendente": false, "statusOriginal": "Atenção"}, {"nome": "APR - Análise Preliminar de Risco", "vencimento": "2026-10-31", "pendente": false, "statusOriginal": "Atenção"}]}, {"id": "3", "nome": "Carlos Santos", "empresa": "SOMOV RENTAL LTDA", "documentos": [{"nome": "Carteira de Trabalho/E-Social", "vencimento": "2026-09-24", "pendente": false, "statusOriginal": "Vence em 9 dias"}]}, {"id": "4", "nome": "Eduardo Barbosa Matias", "empresa": "B&S SERVIÇOS TÉCNICOS LTDA", "documentos": [{"nome": "Certificado Espaço Confinado", "vencimento": "2026-09-11", "pendente": false, "statusOriginal": "Vencido"}, {"nome": "Certificado NR10 Básico 40h", "vencimento": "2026-09-18", "pendente": false, "statusOriginal": "Vence em 3 dias"}, {"nome": "APR - Análise Preliminar de Risco", "vencimento": "2026-11-02", "pendente": false, "statusOriginal": "Atenção"}]}, {"id": "5", "nome": "Gabriel Henrique da Silva Santos", "empresa": "JUNGHEINRICH LIFT TRUCK COMERCIO DE EMPILHADEIRAS LTDA", "documentos": [{"nome": "Carteira de Trabalho/E-Social", "vencimento": "2026-07-01", "pendente": false, "statusOriginal": "Vencido"}, {"nome": "Ficha de EPI", "vencimento": "2026-09-23", "pendente": false, "statusOriginal": "Vence em 8 dias"}, {"nome": "Certificado NR10 Básico 40h", "vencimento": "2026-11-12", "pendente": false, "statusOriginal": "Atenção"}, {"nome": "APR - Análise Preliminar de Risco", "vencimento": "2026-11-15", "pendente": false, "statusOriginal": "Atenção"}]}, {"id": "6", "nome": "Gerson Narciso dos Santos Junior", "empresa": "JUNGHEINRICH LIFT TRUCK COMERCIO DE EMPILHADEIRAS LTDA", "documentos": [{"nome": "Carteira de Trabalho/E-Social", "vencimento": "2026-06-26", "pendente": false, "statusOriginal": "Vencido"}, {"nome": "Onboarding (Integração)", "vencimento": "2026-09-03", "pendente": false, "statusOriginal": "Vencido"}, {"nome": "Ficha de EPI", "vencimento": "2026-09-23", "pendente": false, "statusOriginal": "Vence em 8 dias"}, {"nome": "APR - Análise Preliminar de Risco", "vencimento": "2026-11-15", "pendente": false, "statusOriginal": "Atenção"}]}, {"id": "7", "nome": "Jemerson José da Silva", "empresa": "SOMOV RENTAL LTDA", "documentos": [{"nome": "Carteira de Trabalho/E-Social", "vencimento": "2026-07-30", "pendente": false, "statusOriginal": "Vencido"}, {"nome": "ASO - Atestado de Saúde Ocupacional", "vencimento": "2026-07-31", "pendente": false, "statusOriginal": "Vencido"}, {"nome": "APR - Análise Preliminar de Risco", "vencimento": "2026-09-10", "pendente": false, "statusOriginal": "Vencido"}]}, {"id": "8", "nome": "João Severino da Silva", "empresa": "MILLS LOCACAO, SERVICOS E LOGISTICA S.A.", "documentos": [{"nome": "APR - Análise Preliminar de Risco", "vencimento": "2026-07-04", "pendente": false, "statusOriginal": "Vencido"}, {"nome": "ASO - Atestado de Saúde Ocupacional", "vencimento": "2026-10-06", "pendente": false, "statusOriginal": "Atenção"}]}, {"id": "9", "nome": "Luis Fernando Araujo Damasceno", "empresa": "JUNGHEINRICH LIFT TRUCK COMERCIO DE EMPILHADEIRAS LTDA", "documentos": [{"nome": "Certificado Equipamentos Móveis", "vencimento": "2026-09-10", "pendente": false, "statusOriginal": "Vencido"}, {"nome": "APR - Análise Preliminar de Risco", "vencimento": "2026-11-15", "pendente": false, "statusOriginal": "Atenção"}]}, {"id": "10", "nome": "Tiago Norberto Santos do Nascimento", "empresa": "SOMOV RENTAL LTDA", "documentos": [{"nome": "ASO/OS/Ficha EPI/Onboarding/Equip. Móveis/APR", "vencimento": null, "pendente": true, "statusOriginal": "Requer verificação"}]}];
-
 // ── BACKEND ───────────────────────────────────────────────────────────────────
 const BACKEND = 'https://script.google.com/macros/s/AKfycbz6KVcwgkG1XP6G4wXunR-PcktVbMLej-PCBv1xVXRYuMT6cDufLO8sIaL3qR0meVbl/exec';
 
-// ── DADOS BASE ─────────────────────────────────────────────────────────────
-const BASE_MACHINES = COLABORADORES_RAW.map(p => ({
-  id: p.id,
-  nome: p.nome,
-  empresa: p.empresa,
-  categoria: p.empresa,
-  documentos: p.documentos.map(d => ({
-    nome: d.nome,
-    vencimento: d.vencimento || '',   // yyyy-mm-dd ou vazio
-    pendente: !!d.pendente,
-  })),
-  obs:'', updatedAt:null
-}));
-
-const DEFAULT_USERS = [
-  {username:'Fabricio', password:btoa('admin123'), role:'admin', createdAt:'Sistema'},
-];
-
 // ── STATE ─────────────────────────────────────────────────────────────────────
-let machines = BASE_MACHINES.map(m=>({...m, documentos: m.documentos.map(d=>({...d}))}));
+let machines = [];
 let history  = [];
-let users    = [...DEFAULT_USERS];
+let users    = [];
+let token    = null;
 let curTab   = 'farol', curFil = 'all';
 let modalId  = null;
 let editDocCtx = null;
@@ -534,33 +515,20 @@ const PLB  = {ok:'REGULAR', warn:'PRÓX. VENC.', nok:'VENCIDO', pend:'PENDENTE'}
 const ICO  = {ok:'🟢', warn:'🟡', nok:'🔴', pend:'🟣'};
 const CLS  = {ok:'ok', warn:'wn', nok:'nk', pend:'pu'};
 
-// ── SHA256 para senhas ─────────────────────────────────────────────
-async function sha256(str){
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-}
-async function verificarSenha(plain, stored){
-  if(stored && stored.length === 64 && /^[0-9a-f]+$/.test(stored)){
-    return (await sha256(plain)) === stored;
-  }
-  return btoa(plain) === stored;
-}
-async function hashSenha(plain){ return await sha256(plain); }
-
-// ── BACKEND I/O ────────────────────────────────────────────────────────────────
-async function readBin(){
-  const r = await fetch(BACKEND);
-  if(!r.ok) throw new Error('Erro ao ler: '+r.status);
+// ── API (todas as chamadas passam pelo servidor, com token de sessão) ─────────
+async function api(action, payload){
+  const r = await fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify(Object.assign({action, token}, payload||{}))});
+  if(!r.ok) throw new Error('Erro de conexão ('+r.status+')');
   const d = await r.json();
-  if(d.error) throw new Error(d.error);
+  if(d.error){
+    if(d.error==='SESSAO_EXPIRADA'){ sessaoExpirada(); throw new Error('Sessão expirada'); }
+    throw new Error(d.error);
+  }
   return d;
 }
-async function writeBin(data){
-  const r = await fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data)});
-  if(!r.ok) throw new Error('Erro ao salvar: '+r.status);
-}
 
-// ── AUTH ──────────────────────────────────────────────────────────────────────
+// ── AUTH (login validado no servidor) ───────────────────────────────────────
 async function doLogin(){
   const u = document.getElementById('login-user').value.trim();
   const p = document.getElementById('login-pass').value;
@@ -569,43 +537,30 @@ async function doLogin(){
   if(!u||!p){err.textContent='Preencha usuário e senha.';err.style.display='block';return;}
   btn.disabled=true; btn.textContent='Verificando...'; err.style.display='none';
   try{
-    const data = await readBin();
-    if(data.users&&data.users.length){
-      users = data.users;
-      if(data.accessLog) accessLog = data.accessLog;
-      localStorage.setItem('farol-certronic-users', JSON.stringify(users));
-    }
-  }catch(_){}
-  btn.disabled=false; btn.textContent='Entrar';
-  let found = null;
-  for(const x of users){
-    if(x.username.toLowerCase()===u.toLowerCase()){
-      if(await verificarSenha(p, x.password)){ found=x; break; }
-    }
+    const d = await api('login',{username:u, password:p});
+    token = d.token;
+    currentUser = {username:d.username, role:d.role};
+    sessionStorage.setItem('farol-certronic-sess', JSON.stringify({token, username:d.username, role:d.role}));
+    startApp();
+  }catch(e){
+    err.textContent = e.message || 'Falha no login.'; err.style.display='block';
+  }finally{
+    btn.disabled=false; btn.textContent='Entrar';
   }
-  if(!found){
-    registrarAcesso(u, 'falha');
-    err.textContent='Usuário ou senha incorretos.'; err.style.display='block'; return;
-  }
-  currentUser = found;
-  sessionStorage.setItem('farol-certronic-user', JSON.stringify({username:found.username,role:found.role}));
-  registrarAcesso(found.username, 'login');
-  startApp();
 }
 
-function registrarAcesso(username, tipo){
-  accessLog.unshift({username, tipo, at: ts()});
-  if(accessLog.length > 200) accessLog = accessLog.slice(0, 200);
-  writeBin({machines, history, users, accessLog}).catch(()=>{});
+function sessaoExpirada(){
+  if(!currentUser && !token) return;
+  encerrarLocal('Sessão expirada. Entre novamente.');
 }
 
 // ── TIMEOUT DE SESSÃO ─────────────────────────────────────────────
 function resetTimeout(){
   clearTimeout(timeoutTimer);
   timeoutTimer = setTimeout(()=>{
-    registrarAcesso(currentUser?.username||'?', 'timeout');
     showToast('⏱ Sessão encerrada por inatividade','twn');
-    setTimeout(logout, 2000);
+    api('timeout').catch(()=>{});
+    setTimeout(()=>encerrarLocal('Sessão encerrada por inatividade.'), 1500);
   }, TIMEOUT_MS);
 }
 function initTimeout(){
@@ -635,25 +590,28 @@ function startApp(){
   document.getElementById('user-name-bar').textContent = currentUser.username;
   document.getElementById('user-role-bar').textContent = currentUser.role==='admin'?'· Admin':'';
   resetToFarol();
-  populateFilters();
   initApp();
   initTimeout();
 }
 
 function logout(){
-  if(currentUser) registrarAcesso(currentUser.username, 'logout');
+  if(token) api('logout').catch(()=>{});
+  encerrarLocal('');
+}
+function encerrarLocal(msg){
   clearTimeoutSession();
-  sessionStorage.removeItem('farol-certronic-user');
-  currentUser=null; clearInterval(pollTimer);
+  clearInterval(pollTimer);
+  sessionStorage.removeItem('farol-certronic-sess');
+  token=null; currentUser=null;
+  machines=[]; history=[]; users=[]; accessLog=[]; lastVersion=null;
   resetToFarol();
+  closeModal(); closeEditDoc(); closePwd();
   document.getElementById('app').classList.add('hidden');
   document.getElementById('login-screen').classList.remove('hidden');
   document.getElementById('login-pass').value='';
-  document.getElementById('login-error').style.display='none';
-  document.getElementById('tab-admin').classList.add('hidden');
-  document.getElementById('tab-tabela').classList.add('hidden');
-  document.getElementById('tab-historico').classList.add('hidden');
-  document.getElementById('tab-relatorio').classList.add('hidden');
+  const err=document.getElementById('login-error');
+  if(msg){err.textContent=msg;err.style.display='block';} else err.style.display='none';
+  ['tab-admin','tab-tabela','tab-historico','tab-relatorio','btn-clear-hist'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));
 }
 
 function resetToFarol(){
@@ -666,50 +624,36 @@ function resetToFarol(){
   curTab='farol';
 }
 
-// ── INIT ──────────────────────────────────────────────────────────────────────
+// ── INIT ────────────────────────────────────────────────────────────────────
+function aplicarDados(data){
+  machines = (data.machines||[]).map(m=>({
+    ...m,
+    updatedAt: fmtDisplay(m.updatedAt),
+    documentos: (m.documentos||[]).map(d=>({...d})),
+  }));
+  history = (data.history||[]).map(h=>({...h, at: fmtDisplay(h.at)}));
+  users = data.users||[];
+  accessLog = data.accessLog||[];
+  if(data.version) lastVersion = String(data.version);
+}
+
 async function initApp(){
   setSyncState('busy','Carregando...');
   try{
-    const data = await readBin();
-
-    if(!data || (!data.machines && !data.users)){
-      throw new Error('O banco retornou vazio ou inválido — não vou sobrescrever os dados existentes. Tente novamente.');
-    }
-
-    if(data.machines && data.machines.length){
-      machines = data.machines.map(m=>({
-        ...m,
-        updatedAt: fmtDisplay(m.updatedAt),
-        documentos: (m.documentos||[]).map(d=>({...d})),
-      }));
-    }
-    if(data.history) history = data.history.map(h=>({...h, at: fmtDisplay(h.at)}));
-    if(data.version) lastVersion = String(data.version);
-    if(data.accessLog) accessLog = data.accessLog;
-    if(data.users && data.users.length){
-      users = data.users;
-    }
-
-    const bancoTotalmenteVazio = (!data.machines||!data.machines.length) && (!data.users||!data.users.length);
-    if(bancoTotalmenteVazio){
-      if(!confirm('O banco de dados parece estar vazio (primeira configuração?). Deseja inicializar com os dados padrão?')){
-        throw new Error('Inicialização cancelada pelo usuário para evitar perda de dados.');
-      }
-      machines = BASE_MACHINES.map(m=>({...m, documentos: m.documentos.map(d=>({...d}))}));
-      users = [...DEFAULT_USERS];
-      await writeBin({machines,history,users});
-    }
-
+    const data = await api('dados');
+    aplicarDados(data);
+    populateFilters();
     document.getElementById('loading-overlay').classList.add('hidden');
     document.getElementById('main-content').classList.remove('hidden');
     renderAll();
     setSyncState('ok','AO VIVO');
     document.getElementById('sync-time').textContent=ts();
-    await checkVersion();
+    clearInterval(pollTimer);
     pollTimer=setInterval(checkVersion,1000);
   }catch(e){
+    if(!token) return; // sessão expirou: já voltou para o login
     setSyncState('err','Erro');
-    document.getElementById('loading-overlay').innerHTML=`<div style="font-size:28px;margin-bottom:12px">⚠️</div><div style="font-weight:600;margin-bottom:8px">Erro ao conectar</div><div style="font-size:12px;color:var(--mu);margin-bottom:14px">${e.message}</div><button onclick="location.reload()" class="bs">Tentar novamente</button>`;
+    document.getElementById('loading-overlay').innerHTML='<div style="font-size:28px;margin-bottom:12px">⚠️</div><div style="font-weight:600;margin-bottom:8px">Erro ao conectar</div><div style="font-size:12px;color:var(--mu);max-width:320px;margin:0 auto 16px">'+String(e.message).replace(/</g,'&lt;')+'</div><button onclick="location.reload()" style="padding:8px 18px;border:none;border-radius:8px;background:var(--a2);color:#fff;font-weight:600;cursor:pointer">Tentar novamente</button>';
   }
 }
 
@@ -717,45 +661,31 @@ let lastVersion = null;
 let isChecking = false;
 
 async function checkVersion(){
-  if(isSaving || isChecking) return;
+  if(isSaving || isChecking || !token) return;
   isChecking = true;
   try{
-    const r = await fetch(BACKEND, {
-      method:'POST', headers:{'Content-Type':'text/plain'},
-      body: JSON.stringify({action:'version'})
-    });
-    const d = await r.json();
+    const d = await api('version');
     const v = String(d.version ?? '');
     if(v && v !== lastVersion){
-      if(lastVersion !== null){
-        await poll(true);
-        showToast('🔄 Dados atualizados!','tok');
-      }
+      const primeira = (lastVersion === null);
+      await poll(true);
+      if(!primeira) showToast('🔄 Dados atualizados!','tok');
       lastVersion = v;
     }
     setSyncState('ok','AO VIVO');
-  }catch(_){setSyncState('err','Sem conexão');}
+  }catch(_){ if(token) setSyncState('err','Sem conexão'); }
   finally{ isChecking = false; }
 }
 
 async function poll(silent=false){
-  if(isSaving) return;
+  if(isSaving || !token) return;
   try{
-    const data = await readBin();
-    if(data && data.machines && data.machines.length){
-      machines = data.machines.map(m=>({
-        ...m,
-        updatedAt: fmtDisplay(m.updatedAt),
-        documentos: (m.documentos||[]).map(d=>({...d})),
-      }));
-      if(data.history) history = data.history.map(h=>({...h, at: fmtDisplay(h.at)}));
-      if(data.users && data.users.length) users = data.users;
-      if(data.accessLog) accessLog = data.accessLog;
-    }
+    const data = await api('dados');
+    aplicarDados(data);
     renderAll();
     setSyncState('ok','AO VIVO');
     document.getElementById('sync-time').textContent=ts();
-  }catch(_){setSyncState('err','Sem conexão');}
+  }catch(_){ if(token) setSyncState('err','Sem conexão'); }
 }
 
 async function manualRefresh(){
@@ -766,14 +696,20 @@ async function manualRefresh(){
   showToast('✅ Dados atualizados!','tok');
 }
 
-async function persistAll(){
+// Executa uma ação de gravação no servidor e recarrega os dados.
+async function salvar(action, payload, okMsg){
   isSaving=true; setSyncState('busy','Salvando...');
   try{
-    await writeBin({machines,history,users,accessLog});
-    setSyncState('ok','AO VIVO');
-    document.getElementById('sync-time').textContent=ts();
-  }catch(e){setSyncState('err','Erro ao salvar');showToast('⚠️ Erro ao salvar','tpu');}
-  finally{isSaving=false;}
+    await api(action, payload);
+    isSaving=false;
+    await poll();
+    if(okMsg) showToast(okMsg,'tok');
+    return true;
+  }catch(e){
+    isSaving=false;
+    if(token){ showToast('⚠️ '+e.message,'tnk'); setSyncState('err','Erro ao salvar'); await poll(); }
+    return false;
+  }finally{ isSaving=false; }
 }
 
 function setSyncState(s,l){
@@ -786,8 +722,10 @@ function setSyncState(s,l){
 function populateFilters(){
   const empresas = [...new Set(machines.map(m=>m.empresa))].sort();
   const re = document.getElementById('rel-empresa');
+  while(re.options.length>1) re.remove(1);
   empresas.forEach(e=>{ const o=document.createElement('option'); o.value=e; o.textContent=e; re.appendChild(o); });
   const rc = document.getElementById('rel-colab');
+  while(rc.options.length>1) rc.remove(1);
   machines.forEach(m=>{ const o=document.createElement('option'); o.value=m.id; o.textContent=m.nome; rc.appendChild(o); });
 }
 
@@ -833,7 +771,7 @@ function renderAccessLog(){
         const ico = ICO_LOG[l.tipo]||'•';
         const lbl = l.tipo==='login'?'Entrou':l.tipo==='logout'?'Saiu':l.tipo==='timeout'?'Timeout (inatividade)':l.tipo==='falha'?'Tentativa falha':l.tipo;
         return '<tr style="background:'+bg+'">'
-          +'<td style="padding:7px 8px;font-weight:600">'+l.username+'</td>'
+          +'<td style="padding:7px 8px;font-weight:600">'+String(l.username).replace(/</g,'&lt;')+'</td>'
           +'<td style="padding:7px 8px"><span style="color:'+clr+';font-weight:700">'+ico+' '+lbl+'</span></td>'
           +'<td style="padding:7px 8px;color:var(--mu)">'+l.at+'</td>'
           +'</tr>';
@@ -969,18 +907,12 @@ function renderHistory(){
 
 async function clearHistory(){
   if(!confirm('Excluir TODO o histórico? Esta ação não pode ser desfeita!')) return;
-  history=[];
-  renderHistory();
-  showToast('🗑 Histórico limpo','tpu');
-  await persistAll();
+  await salvar('limparHistorico',{},'🗑 Histórico limpo');
 }
 async function delHistory(idx){
+  const h = history[idx]; if(!h) return;
   if(!confirm('Excluir este registro do histórico?')) return;
-  history.splice(idx, 1);
-  renderHistory();
-  document.getElementById('h-count').textContent=history.length+' registro'+(history.length!==1?'s':'');
-  showToast('🗑 Registro excluído','tpu');
-  await persistAll();
+  await salvar('excluirHistorico',{indice:idx, colaborador:h.colaborador, at:h.at},'🗑 Registro excluído');
 }
 
 // ── RELATÓRIO ─────────────────────────────────────────────────────────────────
@@ -1178,24 +1110,15 @@ async function saveEditDoc(){
 
   const pendente = document.getElementById('et-pendente').value === 'true';
   const novaData = pendente ? '' : document.getElementById('et-data').value;
+  if(!pendente && !novaData){ showToast('Informe a data de vencimento','tpu'); return; }
 
-  history.push({
-    colaborador: m.nome, documento: d.nome,
-    vencimentoAnterior: d.vencimento, novoVencimento: novaData,
-    user: currentUser?.username, at: ts(),
-  });
-
-  d.pendente = pendente;
-  d.vencimento = novaData;
-  m.updatedAt = ts();
-
+  const ctx = {colabId:String(m.id), idx:editDocCtx.idx, pendente, vencimento:novaData};
   closeEditDoc();
-  if(!document.getElementById('modal-ov').classList.contains('hidden')){
-    renderDocList(m);
+  const ok = await salvar('editarDocumento', ctx, '✅ Documento de '+m.nome+' atualizado!');
+  if(ok && !document.getElementById('modal-ov').classList.contains('hidden') && modalId){
+    const mm = machines.find(x=>String(x.id)===String(modalId));
+    if(mm) renderDocList(mm);
   }
-  renderAll();
-  showToast(`✅ Documento de ${m.nome} atualizado!`,'tok');
-  await persistAll();
 }
 
 // ── ADMIN USERS ───────────────────────────────────────────────────────────────
@@ -1205,7 +1128,7 @@ function renderAdminUsers(){
   ${users.map((u,i)=>`<tr>
     <td style="font-weight:600">${u.username}</td>
     <td><span class="role-badge ${u.role==='admin'?'role-admin':'role-op'}">${u.role==='admin'?'👑 Admin':'👤 Operador'}</span></td>
-    <td style="color:var(--mu);font-size:11px">${u.createdAt||'—'}</td>
+    <td style="color:var(--mu);font-size:11px">${(u.createdAt||'—').replace(/</g,'&lt;')}</td>
     <td>${u.username==='Fabricio'?'<span style="font-size:11px;color:var(--mu)">protegido</span>':`<button class="del-btn" onclick="delUser(${i})">Remover</button>`}</td>
   </tr>`).join('')}</tbody></table>`;
 }
@@ -1216,16 +1139,13 @@ async function addUser(){
   if(!un||!pw){showToast('Preencha usuário e senha','tpu');return;}
   if(pw.length<6){showToast('Senha mínima: 6 caracteres','tpu');return;}
   if(users.find(u=>u.username.toLowerCase()===un.toLowerCase())){showToast('Usuário já existe','tpu');return;}
-  const pwHash = await hashSenha(pw);
-  users.push({username:un,password:pwHash,role,createdAt:currentUser.username});
-  document.getElementById('new-username').value=''; document.getElementById('new-password').value='';
-  renderAdminUsers(); showToast(`✅ Usuário ${un} criado!`,'tok');
-  await persistAll();
+  const ok = await salvar('addUser',{username:un,password:pw,role},'✅ Usuário '+un+' criado!');
+  if(ok){ document.getElementById('new-username').value=''; document.getElementById('new-password').value=''; }
 }
 async function delUser(i){
-  if(!confirm(`Remover "${users[i].username}"?`)) return;
-  users.splice(i,1); renderAdminUsers(); showToast('Usuário removido','tpu');
-  await persistAll();
+  const u = users[i]; if(!u) return;
+  if(!confirm('Remover "'+u.username+'"?')) return;
+  await salvar('delUser',{username:u.username},'Usuário removido');
 }
 
 // ── CHANGE PWD ────────────────────────────────────────────────────────────────
@@ -1242,15 +1162,13 @@ async function saveNewPwd(){
   const nw=document.getElementById('pwd-new').value;
   const cf=document.getElementById('pwd-confirm').value;
   const errEl=document.getElementById('pwd-error');
-  const me=users.find(u=>u.username===currentUser.username);
-  if(!me){errEl.textContent='Usuário não encontrado.';return;}
-  if(!(await verificarSenha(cur, me.password))){errEl.textContent='Senha atual incorreta.';return;}
   if(nw.length<6){errEl.textContent='Nova senha deve ter pelo menos 6 caracteres.';return;}
   if(nw!==cf){errEl.textContent='As senhas não coincidem.';return;}
-  me.password = await hashSenha(nw);
-  closePwd();
-  showToast('✅ Senha alterada com sucesso!','tok');
-  await persistAll();
+  try{
+    await api('alterarSenha',{atual:cur, nova:nw});
+    closePwd();
+    showToast('✅ Senha alterada com sucesso!','tok');
+  }catch(e){ errEl.textContent=e.message; }
 }
 
 // ── TOAST ─────────────────────────────────────────────────────────────────────
@@ -1270,29 +1188,16 @@ document.addEventListener('keydown',e=>{
   }
 });
 
-// ── BOOT ──────────────────────────────────────────────────────────────────────
+// ── BOOT (retoma a sessão se o token ainda for válido) ────────────────────────
 (function boot(){
-  const cachedUsers=localStorage.getItem('farol-certronic-users');
-  if(cachedUsers){try{users=JSON.parse(cachedUsers);}catch(_){}}
-  const sess=sessionStorage.getItem('farol-certronic-user');
-  if(sess){
-    try{
-      const u=JSON.parse(sess);
-      currentUser=u;
-      document.getElementById('login-screen').classList.add('hidden');
-      document.getElementById('app').classList.remove('hidden');
-      if(u.role==='admin'){
-        document.getElementById('tab-admin').classList.remove('hidden');
-        document.getElementById('tab-tabela').classList.remove('hidden');
-        document.getElementById('tab-historico').classList.remove('hidden');
-        document.getElementById('tab-relatorio').classList.remove('hidden');
-      }
-      document.getElementById('user-avatar').textContent=u.username[0].toUpperCase();
-      document.getElementById('user-name-bar').textContent=u.username;
-      document.getElementById('user-role-bar').textContent=u.role==='admin'?'· Admin':'';
-      resetToFarol(); populateFilters(); initApp(); return;
-    }catch(_){sessionStorage.removeItem('farol-certronic-user');}
-  }
+  const sess=sessionStorage.getItem('farol-certronic-sess');
+  if(!sess) return;
+  try{
+    const u=JSON.parse(sess);
+    if(!u.token) throw 0;
+    token=u.token; currentUser={username:u.username, role:u.role};
+    startApp();
+  }catch(_){ sessionStorage.removeItem('farol-certronic-sess'); token=null; currentUser=null; }
 })();
 </script>
 </body>

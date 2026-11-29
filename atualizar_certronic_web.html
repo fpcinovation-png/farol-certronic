@@ -59,6 +59,17 @@ textarea:focus{border-color:var(--a2);background:#fff}
     <div class="step-text">Cole abaixo e clique em <b>Atualizar Farol</b></div>
   </div>
 
+  <div id="login-box" style="margin-bottom:18px;padding:14px;border:1.5px solid var(--ln);border-radius:12px;background:#fafbfc">
+    <div style="font-size:12px;font-weight:700;margin-bottom:8px">🔐 Acesso de administrador</div>
+    <div id="login-form" style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="adm-user" placeholder="Usuário" autocomplete="username" style="flex:1;min-width:140px;padding:10px;border:1.5px solid var(--ln);border-radius:8px;font-size:13px">
+      <input id="adm-pass" type="password" placeholder="Senha" autocomplete="current-password" style="flex:1;min-width:140px;padding:10px;border:1.5px solid var(--ln);border-radius:8px;font-size:13px">
+      <button onclick="entrar()" id="btn-login" style="padding:10px 18px;border:none;border-radius:8px;background:var(--a2);color:#fff;font-weight:700;cursor:pointer">Entrar</button>
+    </div>
+    <div id="login-ok" style="display:none;font-size:12px;color:var(--ok)"></div>
+    <div id="login-err" style="display:none;font-size:12px;color:var(--nk);margin-top:6px"></div>
+  </div>
+
   <textarea id="csv-input" placeholder="EMPRESA: B&S SERVICOS TECNICOS LTDA&#10;Colaborador;Documento;Vencimento;Status&#10;Eduardo Barbosa Matias;Certificado NR10 Básico 40h;18-09-2026;Vencido&#10;..."></textarea>
 
   <button class="btn" id="btn-update" onclick="atualizar()">
@@ -73,6 +84,37 @@ textarea:focus{border-color:var(--a2);background:#fff}
 <script>
 // Mesma URL de backend do Farol Certronic
 const BACKEND = 'https://script.google.com/macros/s/AKfycbz6KVcwgkG1XP6G4wXunR-PcktVbMLej-PCBv1xVXRYuMT6cDufLO8sIaL3qR0meVbl/exec';
+
+let token = null;
+function lerSessao(){
+  try{
+    const s = JSON.parse(sessionStorage.getItem('farol-certronic-sess')||'null');
+    if(s && s.token && s.role==='admin'){ token=s.token; mostrarLogado(s.username); }
+  }catch(_){}
+}
+function mostrarLogado(nome){
+  document.getElementById('login-form').style.display='none';
+  const ok=document.getElementById('login-ok');
+  ok.style.display='block'; ok.textContent='✅ Conectado como '+nome+' (admin)';
+}
+async function entrar(){
+  const u=document.getElementById('adm-user').value.trim();
+  const p=document.getElementById('adm-pass').value;
+  const err=document.getElementById('login-err'); err.style.display='none';
+  if(!u||!p){err.textContent='Preencha usuário e senha.';err.style.display='block';return;}
+  try{
+    const r=await fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'login',username:u,password:p})});
+    const d=await r.json();
+    if(d.error) throw new Error(d.error);
+    if(d.role!=='admin') throw new Error('Esta página é restrita a administradores.');
+    token=d.token;
+    sessionStorage.setItem('farol-certronic-sess',JSON.stringify({token:d.token,username:d.username,role:d.role}));
+    document.getElementById('adm-pass').value='';
+    mostrarLogado(d.username);
+  }catch(e){ err.textContent=e.message; err.style.display='block'; }
+}
+document.addEventListener('DOMContentLoaded',lerSessao);
+document.addEventListener('keydown',e=>{ if(e.key==='Enter' && !token && document.activeElement && document.activeElement.id==='adm-pass') entrar(); });
 
 function parseCSV(texto) {
   const linhas = texto.split('\n');
@@ -146,6 +188,12 @@ async function atualizar() {
     return;
   }
 
+  if (!token) {
+    result.className = 'result err show';
+    result.textContent = '🔐 Entre com seu usuário de administrador antes de atualizar.';
+    return;
+  }
+
   const registros = parseCSV(texto);
   if (!registros.length) {
     result.className = 'result err show';
@@ -173,10 +221,18 @@ async function atualizar() {
     const r = await fetch(BACKEND, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ action: 'atualizarMachines', machines }),
+      body: JSON.stringify({ action: 'atualizarMachines', token, machines }),
     });
     const d = await r.json();
-    if (d.error) throw new Error(d.error);
+    if (d.error) {
+      if (d.error === 'SESSAO_EXPIRADA') {
+        token = null; sessionStorage.removeItem('farol-certronic-sess');
+        document.getElementById('login-form').style.display='flex';
+        document.getElementById('login-ok').style.display='none';
+        throw new Error('Sessão expirada. Entre novamente.');
+      }
+      throw new Error(d.error);
+    }
 
     result.className = 'result ok show';
     result.innerHTML = `✅ Planilha atualizada com sucesso!<br>${pessoas.length} colaborador${pessoas.length!==1?'es':''} · ${registros.length} documento${registros.length!==1?'s':''} processado${registros.length!==1?'s':''}.<br><br>O Farol vai refletir isso em até 1 segundo.`;

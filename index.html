@@ -815,7 +815,6 @@ function renderFarol(){
         <div class="doc-card-emp">${x.colab.empresa}</div>
         <div class="doc-card-venc ${c}">${x.st.status==='pend'?'🟣':x.st.status==='nok'?'🔴':x.st.status==='warn'?'🟡':'🟢'} ${diasLbl}</div>
         ${x.st.status!=='pend'?`<div class="doc-card-datenum">${venc}</div>`:''}
-        <button class="edb" style="margin-top:6px" onclick="openEditDoc('${x.colab.id}',${x.idx})">Editar</button>
       </div>
     </div>`;
   }
@@ -866,7 +865,7 @@ function renderTable(){
   });
   if(!rows.length){document.getElementById('tbl-body').innerHTML='<div style="padding:40px;text-align:center;color:var(--mu)">Nenhum registro encontrado.</div>';return;}
   document.getElementById('tbl-body').innerHTML=`<table>
-    <thead><tr><th>Colaborador</th><th>Empresa</th><th>Documento</th><th>Status</th><th>Vencimento</th><th>Dias</th><th></th></tr></thead>
+    <thead><tr><th>Colaborador</th><th>Empresa</th><th>Documento</th><th>Status</th><th>Vencimento</th><th>Dias</th></tr></thead>
     <tbody>${rows.map(r=>{
       const c=CLS[r.st.status];
       const venc = r.st.vencimento ? r.st.vencimento.toLocaleDateString('pt-BR') : (r.d.pendente?'Não emitido':'—');
@@ -878,7 +877,6 @@ function renderTable(){
         <td><span class="pl ${c}"><span class="pdot ${c}"></span>${LBL[r.st.status]}</span></td>
         <td style="color:var(--mu);font-size:11px">${venc}</td>
         <td style="color:${c==='nk'?'var(--nk)':c==='wn'?'var(--wn)':'var(--mu)'};font-size:11px;font-weight:700">${dias}</td>
-        <td><button class="edb" onclick="openEditDoc('${r.colab.id}',${r.idx})">Editar</button></td>
       </tr>`;
     }).join('')}</tbody></table>`;
 }
@@ -1073,13 +1071,14 @@ function renderDocList(m){
         <div class="doc-name">${d.nome}</div>
         <div class="doc-date">${ICO[st.status]} ${st.status==='pend'?'Documento não emitido':'Vence: '+venc+(st.dias!==null?' ('+st.dias+' dias)':'')}</div>
       </div>
-      <button class="doc-edit-btn" onclick="openEditDoc('${m.id}',${idx})">Editar</button>
+      
     </div>`;
   }).join('');
 }
 
 // ── EDITAR DOCUMENTO ──────────────────────────────────────────────────────────
 function openEditDoc(colabId, idx){
+  return; // edição manual desativada: dados só mudam via atualizar.html
   const m = machines.find(x=>String(x.id)===String(colabId));
   if(!m) return;
   const d = m.documentos[idx];

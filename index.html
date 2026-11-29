@@ -57,6 +57,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
 .kpi{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.05);position:relative;overflow:hidden}
 .kpi::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
 .kpi-ok::before{background:var(--ok)}.kpi-wn::before{background:var(--wn)}.kpi-nk::before{background:var(--nk)}.kpi-ac::before{background:var(--a2)}.kpi-pu::before{background:var(--pu)}
+.ksub{font-size:11px;font-weight:700;color:var(--mu);margin-top:3px}
+.rank{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px 16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.rank-t{font-size:12px;font-weight:800;color:var(--ac);margin-bottom:8px}
+.rank-row{display:grid;grid-template-columns:minmax(120px,260px) 1fr 150px;gap:10px;align-items:center;font-size:12px;padding:4px 0}
+.rank-bar{position:relative;height:9px;background:#e5e7eb;border-radius:6px;overflow:visible}
+.rank-fill{height:100%;border-radius:6px}
+.rank-goal{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ac);opacity:.55}
+@media(max-width:600px){.rank-row{grid-template-columns:1fr;gap:3px}}
 .knum{font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1;margin-bottom:2px}
 .kpi-ok .knum{color:var(--ok)}.kpi-wn .knum{color:var(--wn)}.kpi-nk .knum{color:var(--nk)}.kpi-ac .knum{color:var(--a2)}.kpi-pu .knum{color:var(--pu)}
 .klbl{font-size:11px;color:var(--mu);font-weight:500}
@@ -286,12 +294,14 @@ tbody tr:hover td{background:#fafbfd}
     <div id="main-content" class="hidden">
       <!-- KPIs -->
       <div class="kpis">
-        <div class="kpi kpi-ac"><div class="knum" id="k-total">10</div><div class="klbl">Colaboradores</div></div>
-        <div class="kpi kpi-ok"><div class="knum" id="k-ok">0</div><div class="klbl">Regulares</div></div>
-        <div class="kpi kpi-wn"><div class="knum" id="k-wn">0</div><div class="klbl">Próx. vencimento</div></div>
-        <div class="kpi kpi-nk"><div class="knum" id="k-nk">0</div><div class="klbl">Vencidos</div><div class="kbar"><div class="kfill" id="k-nk-bar" style="width:0%;background:var(--nk)"></div></div></div>
-        <div class="kpi kpi-pu"><div class="knum" id="k-pend">0</div><div class="klbl">Pendentes / Não emitidos</div></div>
+        <div class="kpi kpi-ac"><div class="knum" id="k-total">0</div><div class="klbl">Documentos monitorados</div><div class="ksub" id="k-total-sub"></div></div>
+        <div class="kpi kpi-ok"><div class="knum" id="k-ok">0</div><div class="klbl">Regulares</div><div class="ksub" id="k-ok-pct"></div></div>
+        <div class="kpi kpi-wn"><div class="knum" id="k-wn">0</div><div class="klbl">Próx. vencimento (≤30d)</div><div class="ksub" id="k-wn-pct"></div></div>
+        <div class="kpi kpi-nk"><div class="knum" id="k-nk">0</div><div class="klbl">Vencidos</div><div class="ksub" id="k-nk-pct"></div><div class="kbar"><div class="kfill" id="k-nk-bar" style="width:0%;background:var(--nk)"></div></div></div>
+        <div class="kpi kpi-pu"><div class="knum" id="k-pend">0</div><div class="klbl">Pendentes / Não emitidos</div><div class="ksub" id="k-pend-pct"></div></div>
       </div>
+
+      <div class="rank" id="emp-rank"></div>
 
       <!-- TABS + META -->
       <div class="tw">
@@ -303,7 +313,7 @@ tbody tr:hover td{background:#fafbfd}
           <button class="tab hidden" id="tab-admin" onclick="setTab('admin',this)">👑 Admin</button>
         </div>
         <div style="flex:1"></div>
-        <div class="mbadge">🎯 Meta: <b style="color:var(--a2)">100%</b><span style="color:var(--ln);margin:0 4px">|</span>Real: <b id="real-av" style="color:var(--ok)">—</b></div>
+        <div class="mbadge" title="Conformidade = documentos regulares ÷ total de documentos">🎯 Meta conformidade: <b style="color:var(--a2)">95%</b><span style="color:var(--ln);margin:0 4px">|</span>Real: <b id="real-av" style="color:var(--ok)">—</b><span style="color:var(--ln);margin:0 4px">|</span>Risco (vencidos+pend.): <b id="risk-av" style="color:var(--nk)">—</b></div>
       </div>
 
       <!-- FAROL -->
@@ -730,22 +740,47 @@ function populateFilters(){
 }
 
 // ── RENDER ALL ────────────────────────────────────────────────────────────────
+const META_CONFORMIDADE = 95; // % de documentos regulares
+
+function corMeta(p){ return p>=META_CONFORMIDADE?'var(--ok)':p>=META_CONFORMIDADE-15?'var(--wn)':'var(--nk)'; }
+
 function renderAll(){
   let ok=0, wn=0, nk=0, pend=0;
+  const emp = {};
   machines.forEach(m=>{
-    const s = statusColaborador(m);
-    if(s==='ok') ok++; else if(s==='warn') wn++; else if(s==='nok') nk++; else pend++;
+    const e = emp[m.empresa] || (emp[m.empresa]={ok:0,wn:0,nk:0,pend:0,tot:0});
+    (m.documentos||[]).forEach(d=>{
+      const s = statusDocumento(d).status;
+      if(s==='ok'){ok++;e.ok++;} else if(s==='warn'){wn++;e.wn++;} else if(s==='nok'){nk++;e.nk++;} else {pend++;e.pend++;}
+      e.tot++;
+    });
   });
-  const tot = machines.length;
-  const av = tot ? Math.round((ok+wn)/tot*100) : 0;
-  const ac = av>=90?'var(--ok)':av>=60?'var(--wn)':'var(--nk)';
+  const tot = ok+wn+nk+pend;
+  const pc = n => tot ? Math.round(n/tot*1000)/10 : 0;
+  const av = pc(ok), risco = pc(nk+pend);
   document.getElementById('k-ok').textContent=ok;
   document.getElementById('k-wn').textContent=wn;
   document.getElementById('k-nk').textContent=nk;
   document.getElementById('k-pend').textContent=pend;
   document.getElementById('k-total').textContent=tot;
-  document.getElementById('k-nk-bar').style.width=(tot?Math.round(nk/tot*100):0)+'%';
-  const rv=document.getElementById('real-av'); rv.textContent=av+'%'; rv.style.color=ac;
+  document.getElementById('k-total-sub').textContent=machines.length+' colaboradores';
+  document.getElementById('k-ok-pct').textContent=pc(ok)+'% do total';
+  document.getElementById('k-wn-pct').textContent=pc(wn)+'% do total';
+  document.getElementById('k-nk-pct').textContent=pc(nk)+'% do total · meta 0';
+  document.getElementById('k-pend-pct').textContent=pc(pend)+'% do total';
+  document.getElementById('k-nk-bar').style.width=pc(nk)+'%';
+  const rv=document.getElementById('real-av'); rv.textContent=av+'%'; rv.style.color=corMeta(av);
+  document.getElementById('risk-av').textContent=risco+'%';
+
+  // Ranking de conformidade por empresa (pior primeiro)
+  const lista = Object.keys(emp).map(n=>({n, ...emp[n], pct: emp[n].tot?Math.round(emp[n].ok/emp[n].tot*1000)/10:0})).sort((a,b)=>a.pct-b.pct);
+  const esc = s => String(s).replace(/</g,'&lt;');
+  document.getElementById('emp-rank').innerHTML = '<div class="rank-t">🏢 Conformidade por empresa <span style="font-weight:600;color:var(--mu)">(linha = meta '+META_CONFORMIDADE+'%)</span></div>'
+    + (lista.length ? lista.map(x=>`<div class="rank-row">
+        <div style="font-weight:700">${esc(x.n)}</div>
+        <div class="rank-bar"><div class="rank-fill" style="width:${x.pct}%;background:${corMeta(x.pct)}"></div><div class="rank-goal" style="left:${META_CONFORMIDADE}%"></div></div>
+        <div style="color:var(--mu)"><b style="color:${corMeta(x.pct)}">${x.pct}%</b> · 🔴${x.nk} 🟣${x.pend} 🟡${x.wn}</div>
+      </div>`).join('') : '<div style="color:var(--mu);font-size:12px">Sem dados.</div>');
   renderFarol(); renderTable(); renderHistory();
   if(currentUser?.role==='admin'){ renderAdminUsers(); renderAccessLog(); }
 }

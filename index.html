@@ -80,7 +80,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
 .status-col-body{padding:10px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px}
 .status-col-empty{padding:24px 10px;text-align:center;color:var(--mu);font-size:12px}
 
-.doc-card{border:1.5px solid var(--ln);border-radius:10px;padding:10px 11px;cursor:pointer;transition:box-shadow .15s,transform .1s;background:#fff}
+.doc-card{border:1.5px solid var(--ln);border-radius:10px;padding:10px 11px;transition:box-shadow .15s,transform .1s;background:#fff}
 .doc-card:hover{box-shadow:0 2px 8px rgba(0,0,0,.08);transform:translateY(-1px)}
 .doc-card.ok{border-left:4px solid var(--ok)}
 .doc-card.wn{border-left:4px solid var(--wn)}
@@ -803,7 +803,7 @@ function renderFarol(){
     const diasLbl = x.st.status==='pend' ? 'Documento nunca emitido'
                   : x.st.status==='nok' ? `Venceu há ${Math.abs(x.st.dias)} dia${Math.abs(x.st.dias)!==1?'s':''}`
                   : `Vence em ${x.st.dias} dia${x.st.dias!==1?'s':''}`;
-    return `<div class="doc-card ${c}" onclick="openModal('${x.colab.id}')">
+    return `<div class="doc-card ${c}">
       <div class="doc-card-head">
         <div class="mdot${x.st.status==='nok'?' pnk':''}"></div>
         <div style="flex:1;min-width:0">
@@ -815,6 +815,7 @@ function renderFarol(){
         <div class="doc-card-emp">${x.colab.empresa}</div>
         <div class="doc-card-venc ${c}">${x.st.status==='pend'?'🟣':x.st.status==='nok'?'🔴':x.st.status==='warn'?'🟡':'🟢'} ${diasLbl}</div>
         ${x.st.status!=='pend'?`<div class="doc-card-datenum">${venc}</div>`:''}
+        <button class="edb" style="margin-top:6px" onclick="openEditDoc('${x.colab.id}',${x.idx})">Editar</button>
       </div>
     </div>`;
   }
